@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Finance Tracker",
+    "slug": "finance-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "finance-tracker",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#10221c"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.financetracker.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Gunakan Face ID untuk masuk ke akun Anda"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#10221c"
+      },
+      "package": "com.financetracker.app"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "83354687-6668-4572-9472-66acb3cdf862"
+      }
+    },
+    "owner": "dikri"
+  }
+}
