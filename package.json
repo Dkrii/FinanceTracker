@@ -20,6 +20,7 @@
     "@react-native-community/netinfo": "11.4.1",
     "date-fns": "^4.1.0",
     "expo": "~54.0.32",
+    "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.13",
     "expo-crypto": "~15.0.8",
     "expo-font": "~14.0.10",
