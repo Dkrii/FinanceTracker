@@ -31,3 +31,33 @@ Thumbs.db
 # Temp files
 *.tmp
 *.log
+
+# Firebase
+firebase/functions/lib/
+firebase/functions/node_modules/
+firebase-debug.log
+firestore-debug.log
+
+# Android
+android/app/build/
+android/build/
+*.keystore
+*.jks
+
+# iOS
+ios/build/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xcuserstate
+*.moved-aside
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Secrets and sensitive files
+google-services.json
+*.p12
+*.pem
