@@ -25,7 +25,7 @@ export default function TransactionsScreen() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [tempDate, setTempDate] = useState(new Date());
-  
+
   const {
     transactions,
     filter,
@@ -122,7 +122,7 @@ export default function TransactionsScreen() {
   // Group transactions by date for SectionList
   const groupedTransactions = useMemo(() => {
     const groups: { [key: string]: Transaction[] } = {};
-    
+
     filteredTransactions.forEach(transaction => {
       const dateKey = startOfDay(new Date(transaction.date)).getTime().toString();
       if (!groups[dateKey]) {
@@ -137,7 +137,7 @@ export default function TransactionsScreen() {
       .map(dateKey => {
         const date = new Date(parseInt(dateKey));
         let title: string;
-        
+
         if (isToday(date)) {
           title = 'Hari Ini';
         } else if (isYesterday(date)) {
@@ -145,7 +145,7 @@ export default function TransactionsScreen() {
         } else {
           title = format(date, 'EEEE, d MMMM yyyy', { locale: idLocale });
         }
-        
+
         return {
           title,
           date: dateKey,
@@ -154,10 +154,10 @@ export default function TransactionsScreen() {
       });
   }, [filteredTransactions]);
 
-  // Handle edit transaction - navigate to add screen with transaction data
+  // Handle edit transaction - navigate to edit screen
   const handleEditTransaction = (transaction: Transaction) => {
     router.push({
-      pathname: '/(tabs)/add',
+      pathname: '/edit',
       params: { transactionId: transaction.id }
     });
   };
@@ -191,7 +191,7 @@ export default function TransactionsScreen() {
   };
 
   const renderTransaction = ({ item }: { item: Transaction }) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={styles.transactionItem}
       onPress={() => handleEditTransaction(item)}
       onLongPress={() => handleDelete(item)}
@@ -210,7 +210,7 @@ export default function TransactionsScreen() {
       </View>
       <View style={styles.amountContainer}>
         <Text style={[
-          styles.transactionAmount, 
+          styles.transactionAmount,
           { color: item.type === 'expense' ? Colors.expense : Colors.success }
         ]}>
           {item.type === 'expense' ? '-' : '+'}{formatRupiah(item.amount)}
@@ -234,9 +234,9 @@ export default function TransactionsScreen() {
       <Ionicons name="receipt-outline" size={64} color={Colors.textSecondary} />
       <Text style={styles.emptyTitle}>Tidak ada transaksi</Text>
       <Text style={styles.emptySubtitle}>
-        {selectedDate 
-          ? `Tidak ada transaksi pada ${format(selectedDate, 'd MMMM yyyy', { locale: idLocale })}` 
-          : filter !== 'all' 
+        {selectedDate
+          ? `Tidak ada transaksi pada ${format(selectedDate, 'd MMMM yyyy', { locale: idLocale })}`
+          : filter !== 'all'
             ? `Belum ada ${filter === 'income' ? 'pemasukan' : 'pengeluaran'}`
             : 'Mulai catat transaksi pertamamu'}
       </Text>
@@ -250,7 +250,7 @@ export default function TransactionsScreen() {
         <Text style={styles.transactionCount}>{filteredTransactions.length} transaksi</Text>
       </View>
 
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.datePickerButton}
         onPress={() => {
           setTempDate(selectedDate || new Date());
@@ -259,7 +259,7 @@ export default function TransactionsScreen() {
       >
         <Ionicons name="calendar-outline" size={20} color={Colors.textSecondary} />
         <Text style={styles.datePickerText}>
-          {selectedDate 
+          {selectedDate
             ? format(selectedDate, 'EEEE, d MMMM yyyy', { locale: idLocale })
             : 'Pilih tanggal...'}
         </Text>
@@ -343,8 +343,8 @@ export default function TransactionsScreen() {
           ListEmptyComponent={renderEmptyList}
           stickySectionHeadersEnabled={false}
           refreshControl={
-            <RefreshControl 
-              refreshing={refreshing} 
+            <RefreshControl
+              refreshing={refreshing}
               onRefresh={onRefresh}
               tintColor={Colors.primary}
             />

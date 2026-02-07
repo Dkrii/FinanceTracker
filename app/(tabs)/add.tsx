@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Keyboa
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useTransactionStore } from '@/src/stores/transactionStore';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, TransactionInput } from '@/src/types';
 import { format } from 'date-fns';
@@ -13,10 +13,10 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 export default function AddScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ transactionId?: string }>();
-  
-  const { addTransaction, updateTransaction, removeTransaction, transactions, isLoading, loadRecentTransactions, loadBalanceSummary, loadTransactions } = useTransactionStore();
-  
+
+  const { addTransaction, loadRecentTransactions, loadBalanceSummary } = useTransactionStore();
+
+  // Form state - initialized with empty values
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState('');
   const [title, setTitle] = useState('');
@@ -27,60 +27,38 @@ export default function AddScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [tempDate, setTempDate] = useState(new Date());
-  
-  // Edit mode - based on whether transaction actually exists
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // Get categories based on type
   const categories = type === 'expense' ? DEFAULT_EXPENSE_CATEGORIES : DEFAULT_INCOME_CATEGORIES;
 
-  // Reset form and load transaction data when screen is focused
+  // Reset form function
+  const resetForm = useCallback(() => {
+    setType('expense');
+    setAmount('');
+    setTitle('');
+    setSelectedCategory(null);
+    setSelectedCategoryIcon('');
+    setNote('');
+    setSelectedDate(new Date());
+    setTempDate(new Date());
+  }, []);
+
+  // Use focus effect to reset form when screen is focused
+  // This ensures form is always clean when navigating to add transaction
   useFocusEffect(
     useCallback(() => {
-      // Always reset form and edit mode first
-      setIsEditMode(false);
-      setType('expense');
-      setAmount('');
-      setTitle('');
-      setSelectedCategory(null);
-      setSelectedCategoryIcon('');
-      setNote('');
-      setSelectedDate(new Date());
-      setTempDate(new Date());
-
-      // Then try to load transaction if transactionId exists
-      if (params.transactionId) {
-        loadTransactions().then(() => {
-          const transaction = useTransactionStore.getState().transactions.find(t => t.id === params.transactionId);
-          // Only fill form and enable edit mode if transaction still exists
-          if (transaction) {
-            setIsEditMode(true);
-            setType(transaction.type);
-            setAmount(transaction.amount.toString());
-            setTitle(transaction.title);
-            setSelectedCategory(transaction.category);
-            setSelectedCategoryIcon(transaction.categoryIcon);
-            setNote(transaction.note || '');
-            setSelectedDate(new Date(transaction.date));
-            setTempDate(new Date(transaction.date));
-          }
-        });
-      }
-    }, [params.transactionId])
+      resetForm();
+    }, [resetForm])
   );
 
-  // Reset category when type changes (only in add mode)
+  // Reset category when type changes
   useEffect(() => {
-    if (!isEditMode) {
-      setSelectedCategory(null);
-      setSelectedCategoryIcon('');
-    }
-  }, [type, isEditMode]);
+    setSelectedCategory(null);
+    setSelectedCategoryIcon('');
+  }, [type]);
 
   // Format amount with thousand separators
   const formatAmountInput = (value: string) => {
-    // Remove non-numeric characters
     const numericValue = value.replace(/[^0-9]/g, '');
     return numericValue;
   };
@@ -90,7 +68,6 @@ export default function AddScreen() {
     setAmount(formatted);
   };
 
-  // Display formatted amount
   const displayAmount = () => {
     if (!amount) return '';
     return parseInt(amount).toLocaleString('id-ID');
@@ -99,12 +76,10 @@ export default function AddScreen() {
   const handleCategorySelect = (cat: typeof categories[0]) => {
     setSelectedCategory(cat.name);
     setSelectedCategoryIcon(cat.icon);
-    // Always sync title with category name
     setTitle(cat.name);
   };
 
   const handleSave = async () => {
-    // Validation
     if (!amount || parseInt(amount) <= 0) {
       Alert.alert('Error', 'Masukkan jumlah yang valid');
       return;
@@ -118,97 +93,42 @@ export default function AddScreen() {
       return;
     }
 
-    // Show confirmation for edit mode
-    if (isEditMode) {
-      Alert.alert(
-        'Simpan Perubahan',
-        'Yakin ingin menyimpan perubahan transaksi ini?',
-        [
-          { text: 'Batal', style: 'cancel' },
-          { text: 'Simpan', onPress: () => performSave() }
-        ]
-      );
-    } else {
-      performSave();
-    }
-  };
-
-  const performSave = async () => {
     setIsSaving(true);
 
     const transactionInput: TransactionInput = {
       title: title.trim(),
       amount: parseInt(amount),
       type,
-      category: selectedCategory!,
+      category: selectedCategory,
       categoryIcon: selectedCategoryIcon,
       note: note.trim(),
       date: selectedDate.getTime(),
     };
 
-    let result;
-    if (isEditMode && params.transactionId) {
-      result = await updateTransaction(params.transactionId, transactionInput);
-    } else {
-      result = await addTransaction(transactionInput);
-    }
+    const result = await addTransaction(transactionInput);
 
     setIsSaving(false);
 
     if (result.success) {
-      // Refresh data
       await Promise.all([
         loadRecentTransactions(),
         loadBalanceSummary(),
       ]);
-      
-      if (isEditMode) {
-        Alert.alert('Sukses', 'Transaksi berhasil diperbarui', [
-          { text: 'OK', onPress: () => router.back() }
-        ]);
-      } else {
-        // Reset form for next transaction
-        resetForm();
-        
-        Alert.alert('Sukses', 'Transaksi berhasil disimpan', [
-          { text: 'Tambah Lagi', style: 'default' },
-          { text: 'Selesai', onPress: () => router.back() }
-        ]);
-      }
+
+      Alert.alert('Sukses', 'Transaksi berhasil disimpan', [
+        {
+          text: 'Tambah Lagi',
+          style: 'default',
+          onPress: () => resetForm()
+        },
+        {
+          text: 'Selesai',
+          onPress: () => router.replace('/(tabs)')
+        }
+      ]);
     } else {
       Alert.alert('Error', result.error || 'Gagal menyimpan transaksi');
     }
-  };
-
-  const handleDelete = () => {
-    Alert.alert(
-      'Hapus Transaksi',
-      'Yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.',
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: async () => {
-            setIsDeleting(true);
-            const result = await removeTransaction(params.transactionId!);
-            setIsDeleting(false);
-
-            if (result.success) {
-              await Promise.all([
-                loadRecentTransactions(),
-                loadBalanceSummary(),
-              ]);
-              Alert.alert('Sukses', 'Transaksi berhasil dihapus', [
-                { text: 'OK', onPress: () => router.replace('/(tabs)/transactions') }
-              ]);
-            } else {
-              Alert.alert('Error', result.error || 'Gagal menghapus transaksi');
-            }
-          }
-        }
-      ]
-    );
   };
 
   const handleDateChange = (event: any, date?: Date) => {
@@ -218,7 +138,6 @@ export default function AddScreen() {
         setSelectedDate(date);
       }
     } else {
-      // iOS - just update temp date, don't close
       if (date) {
         setTempDate(date);
       }
@@ -240,40 +159,37 @@ export default function AddScreen() {
     setShowDatePicker(true);
   };
 
-  const resetForm = () => {
-    setAmount('');
-    setTitle('');
-    setSelectedCategory(null);
-    setSelectedCategoryIcon('');
-    setNote('');
-    setSelectedDate(new Date());
-  };
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 }]}
+          showsVerticalScrollIndicator={false}
+        >
+
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>{isEditMode ? 'Edit Transaksi' : 'Tambah Transaksi'}</Text>
-            <TouchableOpacity onPress={() => router.back()} style={styles.closeButton}>
+            <Text style={styles.headerTitle}>Tambah Transaksi</Text>
+            <TouchableOpacity
+              onPress={() => router.replace('/(tabs)')}
+              style={styles.closeButton}
+            >
               <Ionicons name="close" size={24} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           {/* Type Switcher */}
           <View style={styles.typeSwitcher}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.typeButton, type === 'expense' && styles.activeTypeButton]}
               onPress={() => setType('expense')}
             >
               <Text style={[styles.typeText, type === 'expense' && styles.activeTypeText]}>Pengeluaran</Text>
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.typeButton, type === 'income' && styles.activeTypeButton]}
               onPress={() => setType('income')}
             >
@@ -320,10 +236,10 @@ export default function AddScreen() {
                   styles.categoryIcon,
                   selectedCategory === cat.name && styles.selectedCategoryIcon
                 ]}>
-                  <Ionicons 
-                    name={cat.icon as any} 
-                    size={24} 
-                    color={selectedCategory === cat.name ? Colors.backgroundDark : Colors.textPrimary} 
+                  <Ionicons
+                    name={cat.icon as any}
+                    size={24}
+                    color={selectedCategory === cat.name ? Colors.backgroundDark : Colors.textPrimary}
                   />
                 </View>
                 <Text style={[
@@ -368,7 +284,7 @@ export default function AddScreen() {
                 <View style={styles.datePickerHeader}>
                   <Text style={styles.datePickerTitle}>Pilih Tanggal</Text>
                 </View>
-                
+
                 <DateTimePicker
                   value={tempDate}
                   mode="date"
@@ -378,16 +294,16 @@ export default function AddScreen() {
                   locale="id-ID"
                   style={styles.datePicker}
                 />
-                
+
                 <View style={styles.datePickerButtons}>
-                  <TouchableOpacity 
-                    style={styles.datePickerCancelButton} 
+                  <TouchableOpacity
+                    style={styles.datePickerCancelButton}
                     onPress={cancelDatePicker}
                   >
                     <Text style={styles.datePickerCancelText}>Batal</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity 
-                    style={styles.datePickerConfirmButton} 
+                  <TouchableOpacity
+                    style={styles.datePickerConfirmButton}
                     onPress={confirmDate}
                   >
                     <Text style={styles.datePickerConfirmText}>Selesai</Text>
@@ -398,37 +314,18 @@ export default function AddScreen() {
           </Modal>
 
           {/* Save Button */}
-          <TouchableOpacity 
-            style={[styles.saveButton, isSaving && styles.saveButtonDisabled]} 
+          <TouchableOpacity
+            style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
             onPress={handleSave}
-            disabled={isSaving || isDeleting}
+            disabled={isSaving}
           >
             {isSaving ? (
               <ActivityIndicator color={Colors.backgroundDark} />
             ) : (
-              <Text style={styles.saveButtonText}>{isEditMode ? 'Simpan Perubahan' : 'Simpan Transaksi'}</Text>
+              <Text style={styles.saveButtonText}>Simpan Transaksi</Text>
             )}
           </TouchableOpacity>
 
-          {/* Delete Button (Edit Mode Only) */}
-          {isEditMode && (
-            <TouchableOpacity 
-              style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]} 
-              onPress={handleDelete}
-              disabled={isDeleting || isSaving}
-            >
-              {isDeleting ? (
-                <ActivityIndicator color={Colors.error} />
-              ) : (
-                <>
-                  <Ionicons name="trash-outline" size={20} color={Colors.error} />
-                  <Text style={styles.deleteButtonText}>Hapus Transaksi</Text>
-                </>
-              )}
-            </TouchableOpacity>
-          )}
-
-          <View style={{ height: 100 }} /> 
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -603,26 +500,6 @@ const styles = StyleSheet.create({
     color: Colors.backgroundBlack,
     fontSize: 18,
     fontWeight: '700',
-  },
-  deleteButton: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 18,
-    borderRadius: 24,
-    marginTop: 16,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderWidth: 1,
-    borderColor: Colors.error,
-  },
-  deleteButtonDisabled: {
-    opacity: 0.7,
-  },
-  deleteButtonText: {
-    color: Colors.error,
-    fontSize: 18,
-    fontWeight: '700',
-    marginLeft: 8,
   },
   datePickerOverlay: {
     flex: 1,

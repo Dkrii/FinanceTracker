@@ -9,10 +9,29 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyA-gftR0bBDgwrc9w6te1f9jaTZfA-xUsM",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "finance-tracker-6be78.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "finance-tracker-6be78",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "finance-tracker-6be78.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "822159718151",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:822159718151:web:31632f4ba27b2d6e9337a2"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyA-gftR0bBDgwrc9w6te1f9jaTZfA-xUsM",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "finance-tracker-6be78.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "finance-tracker-6be78",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "finance-tracker-6be78.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "822159718151",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:822159718151:web:31632f4ba27b2d6e9337a2"
+      }
     }
   },
   "submit": {

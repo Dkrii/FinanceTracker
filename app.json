@@ -7,12 +7,10 @@
     "scheme": "finance-tracker",
     "userInterfaceStyle": "dark",
     "splash": {
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#10221c"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.financetracker.app",
@@ -25,14 +23,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#10221c"
       },
-      "package": "com.financetracker.app"
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static"
-    },
-    "experiments": {
-      "typedRoutes": true
+      "package": "com.financetracker.app",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-font",
@@ -47,14 +39,12 @@
             "compileSdkVersion": 35,
             "targetSdkVersion": 35,
             "minSdkVersion": 24,
-            "buildToolsVersion": "35.0.0",
             "kotlinVersion": "2.0.21"
           }
         }
       ]
     ],
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "83354687-6668-4572-9472-66acb3cdf862"
       }
